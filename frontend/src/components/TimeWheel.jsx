@@ -8,8 +8,8 @@ export const SLOTS = [
   '14:00', '14:30', '15:00', '15:30', '16:00', '16:30',
 ];
 
-// Geometry: each row is 44px (h-11, also the minimum touch target); 5 rows are visible
-// (h-[220px]), so 88px of padding (py-[88px]) lets the first and last slot reach the centre.
+// Geometry: each row is 44px (h-11, also the minimum touch target); 3 rows are visible
+// (h-[132px]), so 44px of padding (py-11) lets the first and last slot reach the centre.
 const ITEM_HEIGHT = 44;
 const SETTLE_MS = 120; // wait this long after the last scroll event before choosing
 
@@ -36,7 +36,8 @@ const DISTANCE_CLASSES = [
   'opacity-15 scale-90',
 ];
 
-function TimeWheel({ name, value, dateKey, todayKey, onChange, onBlur, invalid, inputRef, labelledBy, describedBy }) {
+// onCommit runs when the person settles on a time (scroll stops, tap, Enter); arrow keys only move.
+function TimeWheel({ name, value, dateKey, todayKey, onChange, onCommit, onBlur, invalid, inputRef, labelledBy, describedBy }) {
   const scrollerRef = useRef(null);
   const settleTimer = useRef(null);
   const programmatic = useRef(false);
@@ -118,6 +119,7 @@ function TimeWheel({ name, value, dateKey, todayKey, onChange, onBlur, invalid, 
       const open = nearestOpen(index);
       if (open !== index) scrollToIndex(open, true);
       choose(open);
+      onCommit?.();
     }, SETTLE_MS);
   };
 
@@ -127,23 +129,23 @@ function TimeWheel({ name, value, dateKey, todayKey, onChange, onBlur, invalid, 
     if (event.key in moves) target = nearestOpen(Math.min(Math.max(active + moves[event.key], 0), SLOTS.length - 1), Math.sign(moves[event.key]));
     if (event.key === 'Home') target = nearestOpen(0, 1);
     if (event.key === 'End') target = nearestOpen(SLOTS.length - 1, -1);
-    if (event.key === 'Enter' || event.key === ' ') target = nearestOpen(active);
+    const commits = event.key === 'Enter' || event.key === ' ';
+    if (commits) target = nearestOpen(active);
     if (target < 0) return;
     event.preventDefault();
     scrollToIndex(target, true);
     choose(target);
+    if (commits) onCommit?.();
   };
 
   return (
     <div
-      className={`relative isolate mx-auto w-full max-w-xs rounded-xl ring-1 ${motionState} ${
-        invalid ? 'bg-rose-50/40 ring-rose-600/60' : 'ring-transparent'
-      }`}
+      className="relative isolate w-[156px]"
     >
       {/* Selection band behind the centre row */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-2 top-[88px] -z-10 h-11 rounded-lg ${motionState} ${value ? 'bg-teal-100' : 'bg-stone-100'}`}
+        className={`pointer-events-none absolute inset-x-1 top-11 -z-10 h-11 rounded-lg ${motionState} ${value ? 'bg-teal-100' : 'bg-stone-100'}`}
       />
       <div
         ref={attachScroller}
@@ -156,7 +158,7 @@ function TimeWheel({ name, value, dateKey, todayKey, onChange, onBlur, invalid, 
         onScroll={handleScroll}
         onKeyDown={handleKeyDown}
         onBlur={() => onBlur({ target: { name } })}
-        className="h-[220px] snap-y snap-mandatory overflow-y-auto py-[88px] overscroll-contain rounded-xl [mask-image:linear-gradient(to_bottom,transparent,black_35%,black_65%,transparent)] [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 [&::-webkit-scrollbar]:hidden"
+        className="h-[132px] snap-y snap-mandatory overflow-y-auto py-11 overscroll-contain rounded-xl [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_70%,transparent)] [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 [&::-webkit-scrollbar]:hidden"
       >
         {SLOTS.map((slot, index) => {
           const open = isOpen(index);
@@ -173,8 +175,9 @@ function TimeWheel({ name, value, dateKey, todayKey, onChange, onBlur, invalid, 
                 if (!open) return;
                 scrollToIndex(index, true);
                 choose(index);
+                onCommit?.();
               }}
-              className={`flex h-11 snap-center items-center justify-center text-lg tabular-nums select-none motion-reduce:scale-100 ${motionState} ${DISTANCE_CLASSES[distance]} ${
+              className={`flex h-11 snap-center items-center justify-center text-base tabular-nums select-none motion-reduce:scale-100 ${motionState} ${DISTANCE_CLASSES[distance]} ${
                 open ? 'cursor-pointer' : 'cursor-not-allowed text-stone-400 line-through'
               } ${selected ? 'font-semibold text-teal-900' : open ? 'text-stone-900' : ''}`}
             >

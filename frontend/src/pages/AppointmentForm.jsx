@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Header from '../components/Header.jsx';
 import Footer from '../components/Footer.jsx';
@@ -6,7 +6,8 @@ import Icon from '../components/Icon.jsx';
 import FieldError from '../components/FieldError.jsx';
 import FormAlert from '../components/FormAlert.jsx';
 import MonthCalendar, { BOOKING_WINDOW_DAYS } from '../components/MonthCalendar.jsx';
-import TimeWheel, { isSlotPast } from '../components/TimeWheel.jsx';
+import TimeWheel, { formatSlot, isSlotPast } from '../components/TimeWheel.jsx';
+import PickerField from '../components/PickerField.jsx';
 import { appointmentService, PURPOSE_CATEGORIES } from '../services/appointmentService.js';
 import {
   buttonPrimary,
@@ -62,6 +63,14 @@ const summarise = (dateKey, time) => {
   return `${date} · ${clock}`;
 };
 
+// "Wed, 16 Dec" for the date field.
+const shortDate = (dateKey) => {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return new Intl.DateTimeFormat('en-MY', { weekday: 'short', day: 'numeric', month: 'short' }).format(
+    new Date(year, month - 1, day)
+  );
+};
+
 const FIELD_ORDER = ['preferred_date', 'preferred_time', 'purpose_category'];
 
 // v0.1: add mode only. Edit mode (FR4) is added in v0.2.
@@ -75,9 +84,24 @@ function AppointmentForm() {
   const [touched, setTouched] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const dateRef = useRef(null);
-  const timeRef = useRef(null);
+  const [openPicker, setOpenPicker] = useState(null); // 'date' | 'time' | null
+  const dateRef = useRef(null); // date field button
+  const timeRef = useRef(null); // time field button
   const purposeRef = useRef(null);
+
+  // Closing marks the field as visited and, unless the person tapped elsewhere,
+  // returns focus to the field button.
+  const closeDate = useCallback((reason) => {
+    setOpenPicker((current) => (current === 'date' ? null : current));
+    setTouched((prev) => ({ ...prev, preferred_date: true }));
+    if (reason !== 'outside') dateRef.current?.focus();
+  }, []);
+
+  const closeTime = useCallback((reason) => {
+    setOpenPicker((current) => (current === 'time' ? null : current));
+    setTouched((prev) => ({ ...prev, preferred_time: true }));
+    if (reason !== 'outside') timeRef.current?.focus();
+  }, []);
 
   const errors = validate(form);
   const visibleError = (field) => (touched[field] ? errors[field] : '');
@@ -93,6 +117,14 @@ function AppointmentForm() {
       return next;
     });
     setTouched((prev) => ({ ...prev, [name]: true }));
+  };
+
+  // Picking a date closes the calendar; if no time is set yet, the time picker opens next.
+  const handleDatePick = (event) => {
+    handleChange(event);
+    const keepsTime = form.preferred_time && !isSlotPast(event.target.value, form.preferred_time, todayString());
+    if (keepsTime) closeDate('select');
+    else setOpenPicker('time');
   };
 
   const handleBlur = (event) => {
@@ -142,55 +174,81 @@ function AppointmentForm() {
         <form onSubmit={handleSubmit} noValidate className={`${card} mt-8 p-5 sm:p-7`}>
           <FormAlert message={error} />
 
-          <fieldset aria-invalid={Boolean(visibleError('preferred_date'))}>
-            <legend className={fieldLabel}>Preferred date</legend>
-            <p id="preferred_date-hint" className={fieldHint}>
-              Weekdays only, up to {BOOKING_WINDOW_DAYS} days ahead.
-            </p>
-            <div className="mt-3">
-              <MonthCalendar
-                name="preferred_date"
-                value={form.preferred_date}
-                onChange={handleChange}
-                onBlur={handleBlur}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <PickerField
+                id="preferred_date"
+                label="Preferred date"
+                icon="calendar"
+                valueText={form.preferred_date ? shortDate(form.preferred_date) : ''}
+                placeholder="Choose date"
+                open={openPicker === 'date'}
+                onToggle={() => (openPicker === 'date' ? closeDate('toggle') : setOpenPicker('date'))}
+                onClose={closeDate}
                 invalid={Boolean(visibleError('preferred_date'))}
-                inputRef={dateRef}
-                describedBy={describedBy('preferred_date', true)}
-              />
-            </div>
-            <FieldError id="preferred_date-error" message={visibleError('preferred_date')} />
-          </fieldset>
-
-          <fieldset className="mt-7" aria-invalid={Boolean(visibleError('preferred_time'))}>
-            <legend id="preferred_time-label" className={fieldLabel}>
-              Preferred time
-            </legend>
-            <p id="preferred_time-hint" className={fieldHint}>
-              {form.preferred_date
-                ? 'Scroll or use the arrow keys, then stop on a time.'
-                : 'Pick a date first to see the open times.'}
-            </p>
-            {form.preferred_date ? (
-              <div className={`mt-3 ${motionReveal}`}>
-                <TimeWheel
-                  key={form.preferred_date}
-                  name="preferred_time"
-                  value={form.preferred_time}
-                  dateKey={form.preferred_date}
-                  todayKey={todayString()}
-                  onChange={handleChange}
+                describedBy={visibleError('preferred_date') ? 'preferred_date-error' : undefined}
+                triggerRef={dateRef}
+              >
+                <MonthCalendar
+                  name="preferred_date"
+                  value={form.preferred_date}
+                  onChange={handleDatePick}
                   onBlur={handleBlur}
-                  invalid={Boolean(visibleError('preferred_time'))}
-                  inputRef={timeRef}
-                  labelledBy="preferred_time-label"
-                  describedBy={describedBy('preferred_time', true)}
+                  invalid={Boolean(visibleError('preferred_date'))}
+                  describedBy="preferred_date-hint"
                 />
-              </div>
-            ) : null}
-            <FieldError id="preferred_time-error" message={visibleError('preferred_time')} />
-          </fieldset>
+                <p id="preferred_date-hint" className="px-2 pt-2 text-xs text-stone-500">
+                  Weekdays only, up to {BOOKING_WINDOW_DAYS} days ahead.
+                </p>
+              </PickerField>
+              <FieldError id="preferred_date-error" message={visibleError('preferred_date')} />
+            </div>
 
-          <div aria-live="polite" className={form.preferred_date ? "mt-5 min-h-11" : "mt-1"}>
+            <div>
+              <PickerField
+                id="preferred_time"
+                label="Preferred time"
+                icon="clock"
+                valueText={form.preferred_time ? formatSlot(form.preferred_time) : ''}
+                placeholder={form.preferred_date ? 'Choose time' : 'Date first'}
+                muted={!form.preferred_date}
+                open={openPicker === 'time'}
+                onToggle={() => {
+                  // Without a date there are no times to show, so open the calendar instead.
+                  if (!form.preferred_date) setOpenPicker('date');
+                  else if (openPicker === 'time') closeTime('toggle');
+                  else setOpenPicker('time');
+                }}
+                onClose={closeTime}
+                invalid={Boolean(visibleError('preferred_time'))}
+                describedBy={visibleError('preferred_time') ? 'preferred_time-error' : undefined}
+                triggerRef={timeRef}
+                align="right"
+              >
+                {form.preferred_date && (
+                  <TimeWheel
+                    key={form.preferred_date}
+                    name="preferred_time"
+                    value={form.preferred_time}
+                    dateKey={form.preferred_date}
+                    todayKey={todayString()}
+                    onChange={handleChange}
+                    onCommit={() => closeTime('select')}
+                    onBlur={handleBlur}
+                    invalid={Boolean(visibleError('preferred_time'))}
+                    labelledBy="preferred_time-label"
+                    describedBy="preferred_time-hint"
+                  />
+                )}
+                <p id="preferred_time-hint" className="px-1 pt-2 text-center text-xs text-stone-500">
+                  Scroll, then stop on a time.
+                </p>
+              </PickerField>
+              <FieldError id="preferred_time-error" message={visibleError('preferred_time')} />
+            </div>
+          </div>
+
+          <div aria-live="polite" className={form.preferred_date && form.preferred_time ? 'mt-4 min-h-11' : 'mt-1'}>
             {form.preferred_date && form.preferred_time && !errors.preferred_date && !errors.preferred_time && (
               <p
                 key={`${form.preferred_date}-${form.preferred_time}`}

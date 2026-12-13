@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import Icon from './Icon.jsx';
-import { EASE_OUT, motionPress, motionState, optionGroup } from './styles.js';
+import { EASE_OUT, motionPress, motionState } from './styles.js';
 
 // Month calendar in the style of a system date picker.
 // BOOKING_WINDOW_DAYS and the weekday-only rule are placeholders — confirm with the client.
 export const BOOKING_WINDOW_DAYS = 30;
 
-const WEEKDAY_LABELS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 const pad = (value) => String(value).padStart(2, '0');
 export const toDateKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -25,6 +25,7 @@ const fullDate = new Intl.DateTimeFormat('en-MY', {
   year: 'numeric',
 });
 
+// Compact size for a popover: 280px wide (7 × 40px columns), 36px day circles.
 function MonthCalendar({ name, value, onChange, onBlur, invalid, inputRef, describedBy }) {
   const today = startOfToday();
   const lastDay = new Date(today);
@@ -62,16 +63,16 @@ function MonthCalendar({ name, value, onChange, onBlur, invalid, inputRef, descr
   const firstOpenKey = days.find((day) => day.open)?.key;
   const todayKey = toDateKey(today);
 
-  const navButton = `grid size-11 cursor-pointer place-items-center rounded-full text-teal-700 hover:bg-stone-100 disabled:cursor-not-allowed disabled:text-stone-300 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-teal-700 ${motionState} ${motionPress}`;
+  const navButton = `grid size-9 cursor-pointer place-items-center rounded-full text-teal-700 hover:bg-stone-100 disabled:cursor-not-allowed disabled:text-stone-300 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-teal-700 ${motionState} ${motionPress}`;
 
   // New month slides in from the side it came from; reduced motion keeps the fade only.
   const slideFrom =
     direction > 0 ? 'starting:translate-x-3' : direction < 0 ? 'starting:-translate-x-3' : 'starting:translate-y-1';
 
   return (
-    <div className={optionGroup(invalid)}>
-      <div className="flex items-center justify-between pb-2">
-        <p className="pl-1 text-[15px] font-semibold text-stone-900" aria-live="polite">
+    <div className="w-[280px]">
+      <div className="flex items-center justify-between pb-1">
+        <p className="pl-2 text-sm font-semibold text-stone-900" aria-live="polite">
           {monthTitle.format(view)}
         </p>
         <div className="flex items-center">
@@ -84,9 +85,9 @@ function MonthCalendar({ name, value, onChange, onBlur, invalid, inputRef, descr
         </div>
       </div>
 
-      <div className="grid grid-cols-7 pb-1 text-center text-[11px] font-semibold tracking-wide text-stone-500" aria-hidden="true">
-        {WEEKDAY_LABELS.map((label) => (
-          <span key={label}>{label}</span>
+      <div className="grid grid-cols-7 pb-0.5 text-center text-[11px] font-semibold text-stone-500" aria-hidden="true">
+        {WEEKDAY_LABELS.map((label, index) => (
+          <span key={`${label}-${index}`}>{label}</span>
         ))}
       </div>
 
@@ -96,7 +97,7 @@ function MonthCalendar({ name, value, onChange, onBlur, invalid, inputRef, descr
         aria-label={monthTitle.format(view)}
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
-        className={`grid grid-cols-7 gap-y-1 transition-[opacity,translate] duration-250 ${EASE_OUT} starting:opacity-0 ${slideFrom} motion-reduce:starting:translate-x-0 motion-reduce:starting:translate-y-0`}
+        className={`grid grid-cols-7 gap-y-0.5 transition-[opacity,translate] duration-250 ${EASE_OUT} starting:opacity-0 ${slideFrom} motion-reduce:starting:translate-x-0 motion-reduce:starting:translate-y-0`}
       >
         {Array.from({ length: days[0].date.getDay() }, (_, index) => (
           <span key={`blank-${index}`} aria-hidden="true" />
@@ -106,7 +107,7 @@ function MonthCalendar({ name, value, onChange, onBlur, invalid, inputRef, descr
           return (
             <label
               key={day.key}
-              className={`group grid h-11 place-items-center ${day.open ? 'cursor-pointer' : 'cursor-not-allowed'}`}
+              className={`group grid h-9 place-items-center ${day.open ? 'cursor-pointer' : 'cursor-not-allowed'}`}
             >
               <input
                 ref={day.key === firstOpenKey ? inputRef : undefined}
@@ -122,7 +123,7 @@ function MonthCalendar({ name, value, onChange, onBlur, invalid, inputRef, descr
               />
               <span
                 aria-hidden="true"
-                className={`grid size-10 place-items-center rounded-full text-[15px] tabular-nums ${motionState} group-has-focus-visible:outline-2 group-has-focus-visible:outline-offset-1 group-has-focus-visible:outline-teal-700 group-has-checked:scale-100 group-has-checked:bg-teal-100 group-has-checked:font-semibold group-has-checked:text-teal-900 ${
+                className={`grid size-9 place-items-center rounded-full text-sm tabular-nums ${motionState} group-has-focus-visible:outline-2 group-has-focus-visible:outline-offset-1 group-has-focus-visible:outline-teal-700 group-has-checked:scale-100 group-has-checked:bg-teal-100 group-has-checked:font-semibold group-has-checked:text-teal-900 ${
                   day.open
                     ? `group-hover:bg-stone-100 group-active:scale-95 motion-reduce:group-active:scale-100 ${isToday ? 'font-semibold text-teal-700' : 'text-stone-900'}`
                     : 'text-stone-300'
