@@ -5,13 +5,14 @@ import Footer from '../components/Footer.jsx';
 import Icon from '../components/Icon.jsx';
 import FieldError from '../components/FieldError.jsx';
 import FormAlert from '../components/FormAlert.jsx';
+import DateStrip, { WEEKS_SHOWN } from '../components/DateStrip.jsx';
+import TimeSlots, { isSlotPast } from '../components/TimeSlots.jsx';
 import { appointmentService, PURPOSE_CATEGORIES } from '../services/appointmentService.js';
 import {
   buttonPrimary,
   buttonSecondary,
   card,
   fieldHint,
-  fieldInput,
   fieldLabel,
   pageHeading,
   pageShell,
@@ -36,8 +37,10 @@ const todayString = () => {
 const validate = (form) => {
   const errors = {};
   if (!form.preferred_date) errors.preferred_date = 'Choose your preferred date.';
-  else if (form.preferred_date < todayString()) errors.preferred_date = 'Choose today or a date in the future.';
-  if (!form.preferred_time) errors.preferred_time = 'Choose your preferred time.';
+  else if (form.preferred_date < todayString()) errors.preferred_date = 'That date has passed. Choose another day.';
+  if (!form.preferred_time) errors.preferred_time = 'Choose a time slot.';
+  else if (isSlotPast(form.preferred_date, form.preferred_time, todayString()))
+    errors.preferred_time = 'That time has passed. Choose a later slot.';
   if (!form.purpose_category) errors.purpose_category = 'Choose what the session is about.';
   return errors;
 };
@@ -64,7 +67,15 @@ function AppointmentForm() {
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    setForm((prev) => {
+      const next = { ...prev, [name]: value };
+      // Picking today can close slots that have already passed; drop a time that is no longer open.
+      if (name === 'preferred_date' && next.preferred_time && isSlotPast(value, next.preferred_time, todayString())) {
+        next.preferred_time = '';
+      }
+      return next;
+    });
+    setTouched((prev) => ({ ...prev, [name]: true }));
   };
 
   const handleBlur = (event) => {
@@ -100,7 +111,7 @@ function AppointmentForm() {
   return (
     <div className={pageShell}>
       <Header />
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-xl flex-1 px-4 py-8 focus:outline-none sm:px-6 sm:py-10">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 focus:outline-none sm:px-6 sm:py-10">
         <Link to="/" className={`${textLink} mb-6 inline-flex items-center gap-1.5 text-sm no-underline`}>
           <Icon name="arrowLeft" className="size-4" />
           Back to my appointments
@@ -114,51 +125,48 @@ function AppointmentForm() {
         <form onSubmit={handleSubmit} noValidate className={`${card} mt-8 p-5 sm:p-7`}>
           <FormAlert message={error} />
 
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label htmlFor="preferred_date" className={fieldLabel}>
-                Preferred date
-              </label>
-              <input
-                ref={dateRef}
-                id="preferred_date"
+          <fieldset aria-invalid={Boolean(visibleError('preferred_date'))}>
+            <legend className={fieldLabel}>Preferred date</legend>
+            <p id="preferred_date-hint" className={fieldHint}>
+              Weekdays only, up to {WEEKS_SHOWN} weeks ahead.
+            </p>
+            <div className="mt-3">
+              <DateStrip
                 name="preferred_date"
-                type="date"
-                required
-                min={todayString()}
                 value={form.preferred_date}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                aria-invalid={Boolean(visibleError('preferred_date'))}
-                aria-describedby={describedBy('preferred_date', false)}
-                className={`${fieldInput(visibleError('preferred_date'))} tabular-nums`}
+                invalid={Boolean(visibleError('preferred_date'))}
+                inputRef={dateRef}
+                describedBy={describedBy('preferred_date', true)}
               />
-              <FieldError id="preferred_date-error" message={visibleError('preferred_date')} />
             </div>
+            <FieldError id="preferred_date-error" message={visibleError('preferred_date')} />
+          </fieldset>
 
-            <div>
-              <label htmlFor="preferred_time" className={fieldLabel}>
-                Preferred time
-              </label>
-              <input
-                ref={timeRef}
-                id="preferred_time"
+          <fieldset className="mt-7" aria-invalid={Boolean(visibleError('preferred_time'))}>
+            <legend className={fieldLabel}>Preferred time</legend>
+            <p id="preferred_time-hint" className={fieldHint}>
+              {form.preferred_date ? 'Each session starts at the time you pick.' : 'Pick a date first to see which times are open.'}
+            </p>
+            <div className="mt-3">
+              <TimeSlots
                 name="preferred_time"
-                type="time"
-                required
                 value={form.preferred_time}
+                dateKey={form.preferred_date}
+                todayKey={todayString()}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                aria-invalid={Boolean(visibleError('preferred_time'))}
-                aria-describedby={describedBy('preferred_time', false)}
-                className={`${fieldInput(visibleError('preferred_time'))} tabular-nums`}
+                invalid={Boolean(visibleError('preferred_time'))}
+                inputRef={timeRef}
+                describedBy={describedBy('preferred_time', true)}
               />
-              <FieldError id="preferred_time-error" message={visibleError('preferred_time')} />
             </div>
-          </div>
+            <FieldError id="preferred_time-error" message={visibleError('preferred_time')} />
+          </fieldset>
 
           <fieldset
-            className="mt-6"
+            className="mt-7"
             aria-invalid={Boolean(visibleError('purpose_category'))}
             aria-describedby={describedBy('purpose_category', true)}
           >
