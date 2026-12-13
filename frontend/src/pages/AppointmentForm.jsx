@@ -14,6 +14,9 @@ import {
   card,
   fieldHint,
   fieldLabel,
+  motionReveal,
+  motionState,
+  optionGroup,
   pageHeading,
   pageShell,
   textLink,
@@ -38,11 +41,25 @@ const validate = (form) => {
   const errors = {};
   if (!form.preferred_date) errors.preferred_date = 'Choose your preferred date.';
   else if (form.preferred_date < todayString()) errors.preferred_date = 'That date has passed. Choose another day.';
-  if (!form.preferred_time) errors.preferred_time = 'Choose a time slot.';
+  // Only ask for a time once a date is picked; the slots appear after that.
+  if (form.preferred_date && !form.preferred_time) errors.preferred_time = 'Choose a time slot.';
   else if (isSlotPast(form.preferred_date, form.preferred_time, todayString()))
     errors.preferred_time = 'That time has passed. Choose a later slot.';
   if (!form.purpose_category) errors.purpose_category = 'Choose what the session is about.';
   return errors;
+};
+
+// "Wed, 16 Dec · 10:30 am" — confirms the choice in one line.
+const summarise = (dateKey, time) => {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const [hours, minutes] = time.split(':').map(Number);
+  const date = new Intl.DateTimeFormat('en-MY', { weekday: 'short', day: 'numeric', month: 'short' }).format(
+    new Date(year, month - 1, day)
+  );
+  const clock = new Intl.DateTimeFormat('en-MY', { hour: 'numeric', minute: '2-digit' }).format(
+    new Date(2000, 0, 1, hours, minutes)
+  );
+  return `${date} · ${clock}`;
 };
 
 const FIELD_ORDER = ['preferred_date', 'preferred_time', 'purpose_category'];
@@ -111,7 +128,7 @@ function AppointmentForm() {
   return (
     <div className={pageShell}>
       <Header />
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 focus:outline-none sm:px-6 sm:py-10">
+      <main id="main" tabIndex={-1} className={`mx-auto w-full max-w-2xl flex-1 px-4 py-8 focus:outline-none sm:px-6 sm:py-10 ${motionReveal}`}>
         <Link to="/" className={`${textLink} mb-6 inline-flex items-center gap-1.5 text-sm no-underline`}>
           <Icon name="arrowLeft" className="size-4" />
           Back to my appointments
@@ -146,27 +163,42 @@ function AppointmentForm() {
 
           <fieldset className="mt-7" aria-invalid={Boolean(visibleError('preferred_time'))}>
             <legend className={fieldLabel}>Preferred time</legend>
-            <p id="preferred_time-hint" className={fieldHint}>
-              {form.preferred_date ? 'Each session starts at the time you pick.' : 'Pick a date first to see which times are open.'}
-            </p>
-            <div className="mt-3">
-              <TimeSlots
-                name="preferred_time"
-                value={form.preferred_time}
-                dateKey={form.preferred_date}
-                todayKey={todayString()}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                invalid={Boolean(visibleError('preferred_time'))}
-                inputRef={timeRef}
-                describedBy={describedBy('preferred_time', true)}
-              />
-            </div>
+            {form.preferred_date ? (
+              <div className="mt-3">
+                <TimeSlots
+                  name="preferred_time"
+                  value={form.preferred_time}
+                  dateKey={form.preferred_date}
+                  todayKey={todayString()}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  invalid={Boolean(visibleError('preferred_time'))}
+                  inputRef={timeRef}
+                  describedBy={describedBy('preferred_time', false)}
+                />
+              </div>
+            ) : (
+              <p className="mt-2 rounded-lg bg-stone-100 px-3.5 py-3 text-sm text-stone-600">
+                Pick a date first to see the open times.
+              </p>
+            )}
             <FieldError id="preferred_time-error" message={visibleError('preferred_time')} />
           </fieldset>
 
+          <div aria-live="polite" className={form.preferred_date ? "mt-5 min-h-11" : "mt-1"}>
+            {form.preferred_date && form.preferred_time && !errors.preferred_date && !errors.preferred_time && (
+              <p
+                key={`${form.preferred_date}-${form.preferred_time}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-lg bg-teal-50 px-3.5 text-sm font-semibold text-teal-900 tabular-nums ring-1 ring-teal-700/15 ring-inset ${motionReveal}`}
+              >
+                <Icon name="check" className="size-4 text-teal-700" />
+                {summarise(form.preferred_date, form.preferred_time)}
+              </p>
+            )}
+          </div>
+
           <fieldset
-            className="mt-7"
+            className="mt-6"
             aria-invalid={Boolean(visibleError('purpose_category'))}
             aria-describedby={describedBy('purpose_category', true)}
           >
@@ -174,13 +206,11 @@ function AppointmentForm() {
             <p id="purpose_category-hint" className={fieldHint}>
               Pick the closest match. You can explain more during the session.
             </p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className={`mt-3 grid gap-2 sm:grid-cols-2 ${optionGroup(Boolean(visibleError('purpose_category')))}`}>
               {PURPOSE_CATEGORIES.map((category, index) => (
                 <label
                   key={category}
-                  className={`group relative flex cursor-pointer items-start gap-3 rounded-lg border bg-white p-3.5 transition-[border-color,background-color] duration-150 has-checked:border-teal-700 has-checked:bg-teal-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal-700 ${
-                    visibleError('purpose_category') ? 'border-rose-600' : 'border-stone-300 hover:border-stone-400'
-                  }`}
+                  className={`group relative flex cursor-pointer items-start gap-3 rounded-lg bg-stone-100 p-3.5 ring-1 ring-transparent ring-inset hover:bg-stone-200/70 has-checked:bg-teal-50 has-checked:ring-teal-700 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal-700 active:scale-[0.99] motion-reduce:active:scale-100 ${motionState}`}
                 >
                   <input
                     ref={index === 0 ? purposeRef : undefined}
@@ -193,10 +223,10 @@ function AppointmentForm() {
                     className="peer sr-only"
                   />
                   <span
-                    className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2 border-stone-400 transition-colors duration-150 peer-checked:border-teal-700 peer-checked:bg-teal-700"
+                    className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2 border-stone-400 bg-white peer-checked:border-teal-700 peer-checked:bg-teal-700 ${motionState}`}
                     aria-hidden="true"
                   >
-                    <span className="size-1.5 rounded-full bg-white" />
+                    <span className={`size-1.5 scale-50 rounded-full bg-white opacity-0 group-has-checked:scale-100 group-has-checked:opacity-100 ${motionState}`} />
                   </span>
                   <span>
                     <span className="block font-semibold text-stone-900">{category}</span>

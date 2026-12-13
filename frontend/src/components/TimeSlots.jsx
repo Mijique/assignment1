@@ -1,3 +1,5 @@
+import { motionReveal, optionChip, optionGroup } from './styles.js';
+
 // Time slot buttons grouped by morning and afternoon.
 // SLOT_GROUPS is a placeholder for the counselling centre's hours — confirm with the client.
 export const SLOT_GROUPS = [
@@ -26,22 +28,27 @@ function TimeSlots({ name, value, dateKey, todayKey, onChange, onBlur, invalid, 
   );
 
   return (
-    <div className="space-y-4" role="radiogroup" aria-describedby={describedBy} aria-invalid={invalid || undefined}>
-      {SLOT_GROUPS.map((group) => (
-        <div key={group.label} role="group" aria-label={group.label}>
-          <p className="mb-2 text-xs font-medium tracking-wide text-stone-600 uppercase" aria-hidden="true">
+    <div
+      role="radiogroup"
+      aria-describedby={describedBy}
+      aria-invalid={invalid || undefined}
+      className={`${optionGroup(invalid)} space-y-3`}
+    >
+      {SLOT_GROUPS.map((group, groupIndex) => (
+        <div
+          key={group.label}
+          role="group"
+          aria-label={group.label}
+          className={`${motionReveal} ${groupIndex === 1 ? 'delay-[60ms]' : 'delay-0'}`}
+        >
+          <p className="mb-1.5 text-xs font-medium text-stone-500" aria-hidden="true">
             {group.label}
           </p>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
             {group.slots.map((slot) => {
               const past = isSlotPast(dateKey, slot, todayKey);
               return (
-                <label
-                  key={slot}
-                  className={`flex min-h-11 items-center justify-center rounded-lg border text-sm font-semibold text-stone-900 tabular-nums transition-[border-color,background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] has-checked:border-teal-700 has-checked:bg-teal-700 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal-700 has-disabled:cursor-not-allowed has-disabled:border-transparent has-disabled:bg-stone-100 has-disabled:text-stone-400 has-disabled:line-through ${
-                    invalid ? 'border-rose-600' : 'border-stone-300'
-                  } ${past ? '' : 'cursor-pointer bg-white hover:border-stone-400 active:scale-[0.96] motion-reduce:active:scale-100'}`}
-                >
+                <label key={slot} className={`${optionChip} min-h-11 text-sm font-semibold has-disabled:line-through`}>
                   <input
                     ref={slot === firstOpen ? inputRef : undefined}
                     type="radio"

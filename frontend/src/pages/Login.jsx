@@ -10,6 +10,8 @@ import {
   buttonPrimary,
   fieldInput,
   fieldLabel,
+  motionReveal,
+  motionState,
   pageShell,
 } from '../components/styles.js';
 
@@ -89,7 +91,7 @@ function Login() {
         <p className="relative text-sm text-teal-200">Prototype v0.1</p>
       </aside>
 
-      <main id="main" className="flex min-h-dvh flex-1 flex-col items-center justify-center px-4 py-12 sm:px-6">
+      <main id="main" className={`flex min-h-dvh flex-1 flex-col items-center justify-center px-4 py-12 sm:px-6 ${motionReveal}`}>
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-2.5 text-teal-700 lg:hidden">
             <LogoMark className="size-9" />
@@ -146,7 +148,7 @@ function Login() {
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
-                  className="absolute top-1.5 right-1 grid size-11 cursor-pointer place-items-center rounded-md text-stone-600 transition-colors duration-150 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-teal-700"
+                  className={`absolute top-1.5 right-1 grid size-11 cursor-pointer place-items-center rounded-md text-stone-600 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-teal-700 ${motionState}`}
                 >
                   <Icon name={showPassword ? 'eyeOff' : 'eye'} className="size-5" />
                 </button>

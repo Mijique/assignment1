@@ -1,3 +1,5 @@
+import { optionChip, optionGroup } from './styles.js';
+
 // Weekday date picker: Mon–Fri columns, one row per week, starting this week.
 // WEEKS_SHOWN is a placeholder rule — confirm the booking window with the client.
 export const WEEKS_SHOWN = 3;
@@ -43,22 +45,22 @@ function DateStrip({ name, value, onChange, onBlur, invalid, inputRef, described
   const firstOpenKey = weeks.flat().find((day) => !day.past)?.key;
 
   return (
-    <div role="radiogroup" aria-describedby={describedBy} aria-invalid={invalid || undefined}>
-      <div className="grid grid-cols-5 gap-2 pb-1.5 text-center text-xs font-medium text-stone-600" aria-hidden="true">
+    <div
+      role="radiogroup"
+      aria-describedby={describedBy}
+      aria-invalid={invalid || undefined}
+      className={optionGroup(invalid)}
+    >
+      <div className="grid grid-cols-5 gap-1.5 pb-1 text-center text-xs font-medium text-stone-500" aria-hidden="true">
         {WEEKDAY_LABELS.map((label) => (
           <span key={label}>{label}</span>
         ))}
       </div>
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-5 gap-1.5">
         {weeks.flat().map((day, index) => {
           const showMonth = index === 0 || day.date.getDate() === 1;
           return (
-            <label
-              key={day.key}
-              className={`relative flex min-h-14 flex-col items-center justify-center rounded-lg border text-stone-900 tabular-nums transition-[border-color,background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] has-checked:border-teal-700 has-checked:bg-teal-700 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal-700 has-disabled:cursor-not-allowed has-disabled:border-transparent has-disabled:bg-stone-100 has-disabled:text-stone-400 ${
-                invalid ? 'border-rose-600' : 'border-stone-300'
-              } ${day.past ? '' : 'cursor-pointer bg-white hover:border-stone-400 active:scale-[0.96] motion-reduce:active:scale-100'}`}
-            >
+            <label key={day.key} className={`${optionChip} min-h-12 flex-col`}>
               <input
                 ref={day.key === firstOpenKey ? inputRef : undefined}
                 type="radio"
@@ -71,15 +73,14 @@ function DateStrip({ name, value, onChange, onBlur, invalid, inputRef, described
                 className="sr-only"
                 aria-label={fullDate.format(day.date)}
               />
-              <span className="text-base leading-tight font-semibold" aria-hidden="true">
+              <span className="text-[15px] leading-tight font-semibold" aria-hidden="true">
                 {day.date.getDate()}
               </span>
-              <span
-                className={`text-[11px] leading-tight font-medium uppercase ${showMonth ? '' : 'invisible'}`}
-                aria-hidden="true"
-              >
-                {shortMonth.format(day.date)}
-              </span>
+              {showMonth && (
+                <span className="text-[10px] leading-none font-semibold tracking-wide uppercase opacity-80" aria-hidden="true">
+                  {shortMonth.format(day.date)}
+                </span>
+              )}
             </label>
           );
         })}

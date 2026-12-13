@@ -1,11 +1,11 @@
 import Icon from './Icon.jsx';
-import { buttonSecondary } from './styles.js';
+import { buttonSecondary, motionReveal } from './styles.js';
 
 function ErrorState({ message, onRetry }) {
   return (
     <div
       role="alert"
-      className="flex flex-col gap-4 rounded-xl border border-rose-200 bg-rose-50 p-5 sm:flex-row sm:items-center"
+      className={`flex flex-col gap-4 rounded-xl border border-rose-200 bg-rose-50 p-5 sm:flex-row sm:items-center ${motionReveal}`}
     >
       <Icon name="alert" className="size-6 text-rose-700" />
       <div className="flex-1">

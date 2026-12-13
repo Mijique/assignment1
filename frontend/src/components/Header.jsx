@@ -21,7 +21,7 @@ function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-20 border-b border-stone-200 bg-white/95 backdrop-blur-sm supports-[backdrop-filter]:bg-white/80">
+    <header className="sticky top-0 z-20 border-b border-stone-200 bg-white">
       <a
         href="#main"
         className="sr-only rounded-md bg-teal-700 px-3 py-2 text-sm font-semibold text-white focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
