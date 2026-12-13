@@ -1,0 +1,25 @@
+import Icon from './Icon.jsx';
+import { buttonSecondary } from './styles.js';
+
+function ErrorState({ message, onRetry }) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-col gap-4 rounded-xl border border-rose-200 bg-rose-50 p-5 sm:flex-row sm:items-center"
+    >
+      <Icon name="alert" className="size-6 text-rose-700" />
+      <div className="flex-1">
+        <p className="font-semibold text-rose-900">We couldn't load the appointments</p>
+        <p className="mt-0.5 text-sm text-rose-800">{message} Check your connection, then try again.</p>
+      </div>
+      {onRetry && (
+        <button type="button" onClick={onRetry} className={buttonSecondary}>
+          <Icon name="refresh" className="size-4" />
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default ErrorState;

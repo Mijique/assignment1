@@ -3,14 +3,18 @@ import Header from '../components/Header.jsx';
 import Footer from '../components/Footer.jsx';
 import AdminAppointmentCard from '../components/AdminAppointmentCard.jsx';
 import AppointmentCardSkeleton from '../components/AppointmentCardSkeleton.jsx';
+import EmptyState from '../components/EmptyState.jsx';
+import ErrorState from '../components/ErrorState.jsx';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { appointmentService } from '../services/appointmentService.js';
+import { card, enter, pageHeading, pageMain, pageShell, staggerDelay } from '../components/styles.js';
 
 // v0.1: list of Pending appointments. Approve/reject (FR5) is added in v0.2.
 function AdminDashboard() {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -30,40 +34,53 @@ function AdminDashboard() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [reloadKey]);
+
+  const handleRetry = () => {
+    setError('');
+    setLoading(true);
+    setReloadKey((key) => key + 1);
+  };
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
+    <div className={pageShell}>
       <Header />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-        <h1 className="mb-6 text-2xl font-semibold text-gray-900">Pending appointments</h1>
+      <main id="main" tabIndex={-1} className={pageMain}>
+        <div className="mb-8">
+          <h1 className={pageHeading}>Pending appointments</h1>
+          <p className="mt-1 text-stone-600">
+            {loading || error || appointments.length === 0
+              ? 'Requests waiting for review, earliest first.'
+              : `${appointments.length} ${appointments.length === 1 ? 'request' : 'requests'} waiting for review, earliest first.`}
+          </p>
+        </div>
 
         {loading && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <AppointmentCardSkeleton />
-            <AppointmentCardSkeleton />
-            <AppointmentCardSkeleton />
+          <div className={`${card} divide-y divide-stone-100`} aria-busy="true" aria-label="Loading appointments">
+            <AppointmentCardSkeleton variant="row" />
+            <AppointmentCardSkeleton variant="row" />
+            <AppointmentCardSkeleton variant="row" />
           </div>
         )}
 
-        {!loading && error && (
-          <p className="rounded-md bg-red-50 px-4 py-3 text-red-700">{error}</p>
-        )}
+        {!loading && error && <ErrorState message={error} onRetry={handleRetry} />}
 
         {!loading && !error && appointments.length === 0 && (
-          <div className="rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">
-            There are no Pending appointments.
-          </div>
+          <EmptyState title="All caught up">
+            There are no Pending appointments. New student requests will appear here.
+          </EmptyState>
         )}
 
         {!loading && !error && appointments.length > 0 && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {appointments.map((appointment) => (
-              <ErrorBoundary key={appointment.id}>
-                <AdminAppointmentCard appointment={appointment} />
-              </ErrorBoundary>
+          <ul className={`${card} divide-y divide-stone-100 overflow-hidden`}>
+            {appointments.map((appointment, index) => (
+              <li key={appointment.id} className={`${enter} ${staggerDelay(index)}`}>
+                <ErrorBoundary>
+                  <AdminAppointmentCard appointment={appointment} />
+                </ErrorBoundary>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </main>
       <Footer />
