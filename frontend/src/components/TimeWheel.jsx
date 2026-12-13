@@ -1,0 +1,190 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { motionState } from './styles.js';
+
+// Scroll wheel of time slots, in the style of a system time picker.
+// SLOTS is a placeholder for the counselling centre's hours — confirm with the client.
+export const SLOTS = [
+  '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+  '14:00', '14:30', '15:00', '15:30', '16:00', '16:30',
+];
+
+// Geometry: each row is 44px (h-11, also the minimum touch target); 5 rows are visible
+// (h-[220px]), so 88px of padding (py-[88px]) lets the first and last slot reach the centre.
+const ITEM_HEIGHT = 44;
+const SETTLE_MS = 120; // wait this long after the last scroll event before choosing
+
+// True when the slot is today and its time has already passed.
+export const isSlotPast = (dateKey, slot, todayKey) => {
+  if (!dateKey || dateKey !== todayKey) return false;
+  const [hours, minutes] = slot.split(':').map(Number);
+  const now = new Date();
+  return hours * 60 + minutes <= now.getHours() * 60 + now.getMinutes();
+};
+
+export const formatSlot = (slot) => {
+  const [hours, minutes] = slot.split(':').map(Number);
+  return new Intl.DateTimeFormat('en-MY', { hour: 'numeric', minute: '2-digit' }).format(
+    new Date(2000, 0, 1, hours, minutes)
+  );
+};
+
+// Rows fade and shrink with distance from the centre, like a real wheel.
+const DISTANCE_CLASSES = [
+  'opacity-100 scale-100',
+  'opacity-60 scale-95',
+  'opacity-30 scale-90',
+  'opacity-15 scale-90',
+];
+
+function TimeWheel({ name, value, dateKey, todayKey, onChange, onBlur, invalid, inputRef, labelledBy, describedBy }) {
+  const scrollerRef = useRef(null);
+  const settleTimer = useRef(null);
+  const programmatic = useRef(false);
+  const isOpen = useCallback((index) => !isSlotPast(dateKey, SLOTS[index], todayKey), [dateKey, todayKey]);
+
+  const nearestOpen = useCallback(
+    (index, step = 1) => {
+      for (let i = index; i >= 0 && i < SLOTS.length; i += step) if (isOpen(i)) return i;
+      for (let i = index; i >= 0 && i < SLOTS.length; i -= step) if (isOpen(i)) return i;
+      return -1;
+    },
+    [isOpen]
+  );
+
+  const scrollToIndex = (index, smooth) => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const top = index * ITEM_HEIGHT;
+    // Scrolling to where we already are fires no scroll event, so don't flag it.
+    if (Math.abs(scroller.scrollTop - top) < 1) return;
+    programmatic.current = true;
+    scroller.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
+  };
+
+  // Start centred on the chosen time, or the first open slot, without choosing it.
+  // The form re-mounts this wheel (key = date) whenever the date changes.
+  const [active, setActive] = useState(() => (value ? SLOTS.indexOf(value) : Math.max(nearestOpen(0), 0)));
+  const initialIndex = useRef(active);
+
+  const attachScroller = useCallback(
+    (node) => {
+      scrollerRef.current = node;
+      if (inputRef) inputRef.current = node;
+      if (node && initialIndex.current > 0) {
+        programmatic.current = true;
+        node.scrollTop = initialIndex.current * ITEM_HEIGHT;
+      }
+    },
+    [inputRef]
+  );
+
+  const choose = (index) => {
+    if (index < 0 || !isOpen(index)) return;
+    setActive(index);
+    if (SLOTS[index] !== value) onChange({ target: { name, value: SLOTS[index] } });
+  };
+
+  useEffect(() => () => clearTimeout(settleTimer.current), []);
+
+  // A mouse-wheel notch scrolls ~100px, which skips rows. Turn each notch into one row.
+  // Trackpads and touch send small deltas and keep native, momentum scrolling.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return undefined;
+    const handleWheel = (event) => {
+      const isNotch = event.deltaMode !== 0 || Math.abs(event.deltaY) >= 50;
+      if (!isNotch) return;
+      event.preventDefault();
+      const row = Math.round(scroller.scrollTop / ITEM_HEIGHT) + Math.sign(event.deltaY);
+      const top = Math.min(Math.max(row, 0), SLOTS.length - 1) * ITEM_HEIGHT;
+      scroller.scrollTo({ top, behavior: 'smooth' });
+    };
+    scroller.addEventListener('wheel', handleWheel, { passive: false });
+    return () => scroller.removeEventListener('wheel', handleWheel);
+  }, []);
+
+  const handleScroll = () => {
+    const scroller = scrollerRef.current;
+    const index = Math.min(Math.max(Math.round(scroller.scrollTop / ITEM_HEIGHT), 0), SLOTS.length - 1);
+    if (index !== active) setActive(index);
+
+    clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(() => {
+      if (programmatic.current) {
+        programmatic.current = false;
+        return;
+      }
+      // The person stopped scrolling: choose the centred slot, or the nearest open one.
+      const open = nearestOpen(index);
+      if (open !== index) scrollToIndex(open, true);
+      choose(open);
+    }, SETTLE_MS);
+  };
+
+  const handleKeyDown = (event) => {
+    const moves = { ArrowDown: 1, ArrowUp: -1, PageDown: 3, PageUp: -3 };
+    let target = -1;
+    if (event.key in moves) target = nearestOpen(Math.min(Math.max(active + moves[event.key], 0), SLOTS.length - 1), Math.sign(moves[event.key]));
+    if (event.key === 'Home') target = nearestOpen(0, 1);
+    if (event.key === 'End') target = nearestOpen(SLOTS.length - 1, -1);
+    if (event.key === 'Enter' || event.key === ' ') target = nearestOpen(active);
+    if (target < 0) return;
+    event.preventDefault();
+    scrollToIndex(target, true);
+    choose(target);
+  };
+
+  return (
+    <div
+      className={`relative isolate mx-auto w-full max-w-xs rounded-xl ring-1 ${motionState} ${
+        invalid ? 'bg-rose-50/40 ring-rose-600/60' : 'ring-transparent'
+      }`}
+    >
+      {/* Selection band behind the centre row */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-2 top-[88px] -z-10 h-11 rounded-lg ${motionState} ${value ? 'bg-teal-100' : 'bg-stone-100'}`}
+      />
+      <div
+        ref={attachScroller}
+        role="listbox"
+        tabIndex={0}
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
+        aria-invalid={invalid || undefined}
+        aria-activedescendant={`${name}-option-${active}`}
+        onScroll={handleScroll}
+        onKeyDown={handleKeyDown}
+        onBlur={() => onBlur({ target: { name } })}
+        className="h-[220px] snap-y snap-mandatory overflow-y-auto py-[88px] overscroll-contain rounded-xl [mask-image:linear-gradient(to_bottom,transparent,black_35%,black_65%,transparent)] [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 [&::-webkit-scrollbar]:hidden"
+      >
+        {SLOTS.map((slot, index) => {
+          const open = isOpen(index);
+          const distance = Math.min(Math.abs(index - active), DISTANCE_CLASSES.length - 1);
+          const selected = slot === value;
+          return (
+            <div
+              key={slot}
+              id={`${name}-option-${index}`}
+              role="option"
+              aria-selected={selected}
+              aria-disabled={!open || undefined}
+              onClick={() => {
+                if (!open) return;
+                scrollToIndex(index, true);
+                choose(index);
+              }}
+              className={`flex h-11 snap-center items-center justify-center text-lg tabular-nums select-none motion-reduce:scale-100 ${motionState} ${DISTANCE_CLASSES[distance]} ${
+                open ? 'cursor-pointer' : 'cursor-not-allowed text-stone-400 line-through'
+              } ${selected ? 'font-semibold text-teal-900' : open ? 'text-stone-900' : ''}`}
+            >
+              {formatSlot(slot)}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export default TimeWheel;

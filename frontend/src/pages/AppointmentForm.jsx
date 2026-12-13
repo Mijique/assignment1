@@ -5,8 +5,8 @@ import Footer from '../components/Footer.jsx';
 import Icon from '../components/Icon.jsx';
 import FieldError from '../components/FieldError.jsx';
 import FormAlert from '../components/FormAlert.jsx';
-import DateStrip, { WEEKS_SHOWN } from '../components/DateStrip.jsx';
-import TimeSlots, { isSlotPast } from '../components/TimeSlots.jsx';
+import MonthCalendar, { BOOKING_WINDOW_DAYS } from '../components/MonthCalendar.jsx';
+import TimeWheel, { isSlotPast } from '../components/TimeWheel.jsx';
 import { appointmentService, PURPOSE_CATEGORIES } from '../services/appointmentService.js';
 import {
   buttonPrimary,
@@ -145,10 +145,10 @@ function AppointmentForm() {
           <fieldset aria-invalid={Boolean(visibleError('preferred_date'))}>
             <legend className={fieldLabel}>Preferred date</legend>
             <p id="preferred_date-hint" className={fieldHint}>
-              Weekdays only, up to {WEEKS_SHOWN} weeks ahead.
+              Weekdays only, up to {BOOKING_WINDOW_DAYS} days ahead.
             </p>
             <div className="mt-3">
-              <DateStrip
+              <MonthCalendar
                 name="preferred_date"
                 value={form.preferred_date}
                 onChange={handleChange}
@@ -162,10 +162,18 @@ function AppointmentForm() {
           </fieldset>
 
           <fieldset className="mt-7" aria-invalid={Boolean(visibleError('preferred_time'))}>
-            <legend className={fieldLabel}>Preferred time</legend>
+            <legend id="preferred_time-label" className={fieldLabel}>
+              Preferred time
+            </legend>
+            <p id="preferred_time-hint" className={fieldHint}>
+              {form.preferred_date
+                ? 'Scroll or use the arrow keys, then stop on a time.'
+                : 'Pick a date first to see the open times.'}
+            </p>
             {form.preferred_date ? (
-              <div className="mt-3">
-                <TimeSlots
+              <div className={`mt-3 ${motionReveal}`}>
+                <TimeWheel
+                  key={form.preferred_date}
                   name="preferred_time"
                   value={form.preferred_time}
                   dateKey={form.preferred_date}
@@ -174,14 +182,11 @@ function AppointmentForm() {
                   onBlur={handleBlur}
                   invalid={Boolean(visibleError('preferred_time'))}
                   inputRef={timeRef}
-                  describedBy={describedBy('preferred_time', false)}
+                  labelledBy="preferred_time-label"
+                  describedBy={describedBy('preferred_time', true)}
                 />
               </div>
-            ) : (
-              <p className="mt-2 rounded-lg bg-stone-100 px-3.5 py-3 text-sm text-stone-600">
-                Pick a date first to see the open times.
-              </p>
-            )}
+            ) : null}
             <FieldError id="preferred_time-error" message={visibleError('preferred_time')} />
           </fieldset>
 
