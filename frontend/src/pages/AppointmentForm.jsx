@@ -71,6 +71,9 @@ const shortDate = (dateKey) => {
   );
 };
 
+// One outlined icon per purpose category, shown on its card.
+const PURPOSE_ICONS = { Academic: 'book', Career: 'briefcase', Personal: 'heart', Other: 'chat' };
+
 const FIELD_ORDER = ['preferred_date', 'preferred_time', 'purpose_category'];
 
 // v0.1: add mode only. Edit mode (FR4) is added in v0.2.
@@ -273,7 +276,7 @@ function AppointmentForm() {
               {PURPOSE_CATEGORIES.map((category, index) => (
                 <label
                   key={category}
-                  className={`group relative flex cursor-pointer items-start gap-3 rounded-lg bg-stone-100 p-3.5 ring-1 ring-transparent ring-inset hover:bg-stone-200/70 has-checked:bg-teal-50 has-checked:ring-teal-700 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal-700 active:scale-[0.99] motion-reduce:active:scale-100 ${motionState}`}
+                  className={`group relative flex cursor-pointer items-center gap-3 rounded-lg bg-stone-100 p-3.5 ring-1 ring-transparent ring-inset hover:bg-stone-200/70 has-checked:bg-teal-50 has-checked:ring-teal-700 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal-700 active:scale-[0.99] motion-reduce:active:scale-100 ${motionState}`}
                 >
                   <input
                     ref={index === 0 ? purposeRef : undefined}
@@ -286,14 +289,20 @@ function AppointmentForm() {
                     className="peer sr-only"
                   />
                   <span
-                    className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2 border-stone-400 bg-white peer-checked:border-teal-700 peer-checked:bg-teal-700 ${motionState}`}
+                    className={`grid size-10 shrink-0 place-items-center rounded-lg bg-white text-stone-600 shadow-xs ring-1 ring-stone-900/5 group-has-checked:bg-teal-700 group-has-checked:text-white group-has-checked:ring-teal-700 ${motionState}`}
+                    aria-hidden="true"
+                  >
+                    <Icon name={PURPOSE_ICONS[category]} className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-stone-900">{category}</span>
+                    <span className="block text-sm text-stone-600">{PURPOSE_HINTS[category]}</span>
+                  </span>
+                  <span
+                    className={`grid size-5 shrink-0 place-items-center self-start rounded-full border-2 border-stone-400 bg-white peer-checked:border-teal-700 peer-checked:bg-teal-700 ${motionState}`}
                     aria-hidden="true"
                   >
                     <span className={`size-1.5 scale-50 rounded-full bg-white opacity-0 group-has-checked:scale-100 group-has-checked:opacity-100 ${motionState}`} />
-                  </span>
-                  <span>
-                    <span className="block font-semibold text-stone-900">{category}</span>
-                    <span className="block text-sm text-stone-600">{PURPOSE_HINTS[category]}</span>
                   </span>
                 </label>
               ))}

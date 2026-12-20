@@ -67,7 +67,7 @@ function PickerField({
         aria-labelledby={`${id}-label ${id}-value`}
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
-        className={`mt-1.5 flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-lg border bg-white px-3 text-left shadow-xs ${motionState} ${motionPress} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
+        className={`mt-1.5 flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-lg border bg-white px-2.5 sm:gap-2.5 sm:px-3 text-left shadow-xs ${motionState} ${motionPress} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
           invalid
             ? 'border-rose-600'
             : open
@@ -86,7 +86,7 @@ function PickerField({
         </span>
         <Icon
           name="chevronDown"
-          className={`size-4 text-stone-500 transition-[rotate] duration-200 ${EASE_OUT} ${open ? 'rotate-180' : ''}`}
+          className={`hidden size-4 shrink-0 text-stone-500 sm:block transition-[rotate] duration-200 ${EASE_OUT} ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
