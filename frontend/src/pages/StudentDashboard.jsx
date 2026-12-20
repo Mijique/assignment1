@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../components/Header.jsx';
 import Footer from '../components/Footer.jsx';
-import AppointmentCard from '../components/AppointmentCard.jsx';
-import AppointmentCardSkeleton from '../components/AppointmentCardSkeleton.jsx';
+import AppointmentRow from '../components/AppointmentRow.jsx';
+import AppointmentRowSkeleton from '../components/AppointmentRowSkeleton.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import ErrorState from '../components/ErrorState.jsx';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
@@ -11,6 +11,7 @@ import Icon from '../components/Icon.jsx';
 import { appointmentService } from '../services/appointmentService.js';
 import {
   buttonPrimary,
+  card,
   enter,
   pageHeading,
   pageMain,
@@ -77,10 +78,10 @@ function StudentDashboard() {
         </div>
 
         {loading && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading appointments">
-            <AppointmentCardSkeleton />
-            <AppointmentCardSkeleton />
-            <AppointmentCardSkeleton />
+          <div className={`${card} divide-y divide-stone-100`} aria-busy="true" aria-label="Loading appointments">
+            <AppointmentRowSkeleton />
+            <AppointmentRowSkeleton />
+            <AppointmentRowSkeleton />
           </div>
         )}
 
@@ -102,11 +103,11 @@ function StudentDashboard() {
         )}
 
         {!loading && !error && appointments.length > 0 && (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className={`${card} divide-y divide-stone-100 overflow-hidden`}>
             {appointments.map((appointment, index) => (
               <li key={appointment.id} className={`${enter} ${staggerDelay(index)}`}>
                 <ErrorBoundary>
-                  <AppointmentCard appointment={appointment} />
+                  <AppointmentRow appointment={appointment} />
                 </ErrorBoundary>
               </li>
             ))}

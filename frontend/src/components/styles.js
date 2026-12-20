@@ -53,15 +53,6 @@ export const fieldInput = (invalid) =>
       : 'border-stone-300 hover:border-stone-400 focus:border-teal-700 focus:ring-teal-700/20'
   }`;
 
-// Minimal option chip used by the date and time pickers. The teal fill is a
-// separate layer (::before) that fades and scales in, so selection moves smoothly
-// from one chip to the next instead of snapping.
-export const optionChip = `relative isolate flex cursor-pointer items-center justify-center rounded-lg bg-stone-100 text-stone-800 tabular-nums ${motionState} ${motionPress} hover:bg-stone-200 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal-700 has-disabled:cursor-not-allowed has-disabled:bg-transparent has-disabled:hover:bg-transparent has-disabled:text-stone-400 has-disabled:active:scale-100 before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-teal-700 before:opacity-0 before:scale-90 before:transition-[opacity,scale] before:duration-200 before:ease-[cubic-bezier(0.23,1,0.32,1)] has-checked:before:opacity-100 has-checked:before:scale-100 motion-reduce:before:scale-100`;
-
-// Wraps a group of options; turns into a soft rose outline when the group has an error.
-export const optionGroup = (invalid) =>
-  `rounded-xl p-1.5 -m-1.5 ring-1 ${motionState} ${invalid ? 'ring-rose-600/60 bg-rose-50/40' : 'ring-transparent'}`;
-
 export const card = 'rounded-xl border border-stone-200 bg-white shadow-sm shadow-stone-900/5';
 
 export const pageHeading = 'text-2xl font-semibold tracking-tight text-balance text-stone-900 sm:text-3xl';

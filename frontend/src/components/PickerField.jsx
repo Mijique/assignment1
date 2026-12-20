@@ -17,7 +17,8 @@ function PickerField({
   describedBy,
   triggerRef,
   align = 'left',
-  popoverClassName = '',
+  popoverClassName = 'p-3',
+  chevronClassName = 'hidden sm:block',
   muted = false,
   children,
 }) {
@@ -33,6 +34,9 @@ function PickerField({
         'input:checked, [role="listbox"], input:not(:disabled), button:not(:disabled)'
       );
       target?.focus({ preventScroll: true });
+      // On short screens, scroll just enough to show the whole popover.
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      popoverRef.current?.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
     }, 40);
     const handlePointerDown = (event) => {
       if (!wrapperRef.current?.contains(event.target)) onClose('outside');
@@ -75,7 +79,11 @@ function PickerField({
               : 'border-stone-300 hover:border-stone-400'
         }`}
       >
-        <Icon name={icon} className={`size-5 ${muted ? 'text-stone-400' : 'text-teal-700'}`} />
+        {typeof icon === 'string' ? (
+          <Icon name={icon} className={`size-5 ${muted ? 'text-stone-400' : 'text-teal-700'}`} />
+        ) : (
+          icon
+        )}
         <span
           id={`${id}-value`}
           className={`min-w-0 flex-1 truncate text-[15px] tabular-nums ${
@@ -86,7 +94,7 @@ function PickerField({
         </span>
         <Icon
           name="chevronDown"
-          className={`hidden size-4 shrink-0 text-stone-500 sm:block transition-[rotate] duration-200 ${EASE_OUT} ${open ? 'rotate-180' : ''}`}
+          className={`size-4 shrink-0 text-stone-500 ${chevronClassName} transition-[rotate] duration-200 ${EASE_OUT} ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
@@ -95,7 +103,7 @@ function PickerField({
         id={`${id}-popover`}
         role="dialog"
         aria-label={label}
-        className={`absolute top-full z-30 mt-2 rounded-2xl border border-stone-200 bg-white p-3 shadow-lg shadow-stone-900/10 transition-[opacity,scale,visibility] ${EASE_OUT} motion-reduce:scale-100 ${
+        className={`absolute top-full z-30 mt-2 scroll-mb-4 rounded-2xl border border-stone-200 bg-white shadow-lg shadow-stone-900/10 transition-[opacity,scale,visibility] ${EASE_OUT} motion-reduce:scale-100 ${
           align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
         } ${open ? 'visible scale-100 opacity-100 duration-200' : 'pointer-events-none invisible scale-[0.96] opacity-0 duration-150'} ${popoverClassName}`}
       >

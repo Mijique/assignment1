@@ -8,16 +8,15 @@ import FormAlert from '../components/FormAlert.jsx';
 import MonthCalendar, { BOOKING_WINDOW_DAYS } from '../components/MonthCalendar.jsx';
 import TimeWheel, { formatSlot, isSlotPast } from '../components/TimeWheel.jsx';
 import PickerField from '../components/PickerField.jsx';
+import PurposeIcon from '../components/PurposeIcon.jsx';
+import PurposeSelect from '../components/PurposeSelect.jsx';
 import { appointmentService, PURPOSE_CATEGORIES } from '../services/appointmentService.js';
 import {
   buttonPrimary,
   buttonSecondary,
   card,
   fieldHint,
-  fieldLabel,
   motionReveal,
-  motionState,
-  optionGroup,
   pageHeading,
   pageShell,
   textLink,
@@ -71,9 +70,6 @@ const shortDate = (dateKey) => {
   );
 };
 
-// One outlined icon per purpose category, shown on its card.
-const PURPOSE_ICONS = { Academic: 'book', Career: 'briefcase', Personal: 'heart', Other: 'chat' };
-
 const FIELD_ORDER = ['preferred_date', 'preferred_time', 'purpose_category'];
 
 // v0.1: add mode only. Edit mode (FR4) is added in v0.2.
@@ -87,7 +83,7 @@ function AppointmentForm() {
   const [touched, setTouched] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [openPicker, setOpenPicker] = useState(null); // 'date' | 'time' | null
+  const [openPicker, setOpenPicker] = useState(null); // 'date' | 'time' | 'purpose' | null
   const dateRef = useRef(null); // date field button
   const timeRef = useRef(null); // time field button
   const purposeRef = useRef(null);
@@ -104,6 +100,12 @@ function AppointmentForm() {
     setOpenPicker((current) => (current === 'time' ? null : current));
     setTouched((prev) => ({ ...prev, preferred_time: true }));
     if (reason !== 'outside') timeRef.current?.focus();
+  }, []);
+
+  const closePurpose = useCallback((reason) => {
+    setOpenPicker((current) => (current === 'purpose' ? null : current));
+    setTouched((prev) => ({ ...prev, purpose_category: true }));
+    if (reason !== 'outside') purposeRef.current?.focus();
   }, []);
 
   const errors = validate(form);
@@ -128,6 +130,11 @@ function AppointmentForm() {
     const keepsTime = form.preferred_time && !isSlotPast(event.target.value, form.preferred_time, todayString());
     if (keepsTime) closeDate('select');
     else setOpenPicker('time');
+  };
+
+  const handlePurposePick = (category) => {
+    handleChange({ target: { name: 'purpose_category', value: category } });
+    closePurpose('select');
   };
 
   const handleBlur = (event) => {
@@ -263,52 +270,37 @@ function AppointmentForm() {
             )}
           </div>
 
-          <fieldset
-            className="mt-6"
-            aria-invalid={Boolean(visibleError('purpose_category'))}
-            aria-describedby={describedBy('purpose_category', true)}
-          >
-            <legend className={fieldLabel}>Purpose category</legend>
+          <div className="mt-5">
+            <PickerField
+              id="purpose_category"
+              label="Purpose category"
+              icon={<PurposeIcon category={form.purpose_category} className="size-5 text-teal-700" />}
+              valueText={form.purpose_category}
+              placeholder="Choose a category"
+              open={openPicker === 'purpose'}
+              onToggle={() => (openPicker === 'purpose' ? closePurpose('toggle') : setOpenPicker('purpose'))}
+              onClose={closePurpose}
+              invalid={Boolean(visibleError('purpose_category'))}
+              describedBy={describedBy('purpose_category', true)}
+              triggerRef={purposeRef}
+              popoverClassName="w-full p-1.5"
+              chevronClassName=""
+            >
+              <PurposeSelect
+                name="purpose_category"
+                value={form.purpose_category}
+                options={PURPOSE_CATEGORIES}
+                hints={PURPOSE_HINTS}
+                onSelect={handlePurposePick}
+                onClose={closePurpose}
+                labelledBy="purpose_category-label"
+              />
+            </PickerField>
+            <FieldError id="purpose_category-error" message={visibleError('purpose_category')} />
             <p id="purpose_category-hint" className={fieldHint}>
               Pick the closest match. You can explain more during the session.
             </p>
-            <div className={`mt-3 grid gap-2 sm:grid-cols-2 ${optionGroup(Boolean(visibleError('purpose_category')))}`}>
-              {PURPOSE_CATEGORIES.map((category, index) => (
-                <label
-                  key={category}
-                  className={`group relative flex cursor-pointer items-center gap-3 rounded-lg bg-stone-100 p-3.5 ring-1 ring-transparent ring-inset hover:bg-stone-200/70 has-checked:bg-teal-50 has-checked:ring-teal-700 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal-700 active:scale-[0.99] motion-reduce:active:scale-100 ${motionState}`}
-                >
-                  <input
-                    ref={index === 0 ? purposeRef : undefined}
-                    type="radio"
-                    name="purpose_category"
-                    value={category}
-                    checked={form.purpose_category === category}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    className="peer sr-only"
-                  />
-                  <span
-                    className={`grid size-10 shrink-0 place-items-center rounded-lg bg-white text-stone-600 shadow-xs ring-1 ring-stone-900/5 group-has-checked:bg-teal-700 group-has-checked:text-white group-has-checked:ring-teal-700 ${motionState}`}
-                    aria-hidden="true"
-                  >
-                    <Icon name={PURPOSE_ICONS[category]} className="size-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold text-stone-900">{category}</span>
-                    <span className="block text-sm text-stone-600">{PURPOSE_HINTS[category]}</span>
-                  </span>
-                  <span
-                    className={`grid size-5 shrink-0 place-items-center self-start rounded-full border-2 border-stone-400 bg-white peer-checked:border-teal-700 peer-checked:bg-teal-700 ${motionState}`}
-                    aria-hidden="true"
-                  >
-                    <span className={`size-1.5 scale-50 rounded-full bg-white opacity-0 group-has-checked:scale-100 group-has-checked:opacity-100 ${motionState}`} />
-                  </span>
-                </label>
-              ))}
-            </div>
-            <FieldError id="purpose_category-error" message={visibleError('purpose_category')} />
-          </fieldset>
+          </div>
 
           <div className="mt-8 flex flex-col-reverse gap-3 border-t border-stone-200 pt-6 sm:flex-row sm:justify-end">
             <Link to="/" className={buttonSecondary}>
