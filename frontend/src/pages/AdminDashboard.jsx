@@ -3,8 +3,13 @@ import Header from '../components/Header.jsx';
 import Footer from '../components/Footer.jsx';
 import AdminAppointmentRow from '../components/AdminAppointmentRow.jsx';
 import AppointmentRowSkeleton from '../components/AppointmentRowSkeleton.jsx';
+import EmptyState from '../components/EmptyState.jsx';
+import ErrorState from '../components/ErrorState.jsx';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
+import FormAlert from '../components/FormAlert.jsx';
+import Icon from '../components/Icon.jsx';
 import { appointmentService, ADMIN_SORT_OPTIONS } from '../services/appointmentService.js';
+import { card, enter, fieldInput, pageHeading, pageMain, pageShell, staggerDelay } from '../components/styles.js';
 
 // Pending appointments in the order the admin picks (FB-04, sorted by the API);
 // newest submission first by default (FB-01). Approve/reject: FR5.
@@ -13,6 +18,7 @@ function AdminDashboard() {
   const [sort, setSort] = useState('submitted_desc');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
 
@@ -34,13 +40,19 @@ function AdminDashboard() {
     return () => {
       ignore = true;
     };
-  }, [sort]);
+  }, [sort, reloadKey]);
 
   // Show skeleton rows while the list reloads in the new order.
   const handleSortChange = (event) => {
     setLoading(true);
     setError('');
     setSort(event.target.value);
+  };
+
+  const handleRetry = () => {
+    setError('');
+    setLoading(true);
+    setReloadKey((key) => key + 1);
   };
 
   const handleProcess = async (id, decision) => {
@@ -60,54 +72,66 @@ function AdminDashboard() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
+    <div className={pageShell}>
       <Header />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold text-gray-900">Pending appointments</h1>
-          <label className="flex items-center gap-2 text-sm text-gray-700">
-            Sort by
-            <select
-              value={sort}
-              onChange={handleSortChange}
-              disabled={loading}
-              className="rounded-md border border-gray-300 bg-white px-3 py-2 focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600 disabled:opacity-60"
-            >
-              {ADMIN_SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+      <main id="main" tabIndex={-1} className={pageMain}>
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className={pageHeading}>Pending appointments</h1>
+            <p className="mt-1 text-stone-600">
+              {loading || error || appointments.length === 0
+                ? 'Requests waiting for review.'
+                : `${appointments.length} ${appointments.length === 1 ? 'request' : 'requests'} waiting for review.`}
+            </p>
+          </div>
+          <div className="w-full sm:w-72">
+            <label htmlFor="sort" className="block text-sm font-medium text-stone-800">
+              Sort by
+            </label>
+            <div className="relative">
+              <select
+                id="sort"
+                value={sort}
+                onChange={handleSortChange}
+                disabled={loading}
+                className={`${fieldInput(false)} cursor-pointer appearance-none pr-10 disabled:cursor-not-allowed disabled:opacity-60`}
+              >
+                {ADMIN_SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <Icon
+                name="chevronDown"
+                className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-stone-500"
+              />
+            </div>
+          </div>
         </div>
 
         {loading && (
-          <ul className="divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
-            <li><AppointmentRowSkeleton /></li>
-            <li><AppointmentRowSkeleton /></li>
-            <li><AppointmentRowSkeleton /></li>
-          </ul>
-        )}
-
-        {!loading && error && (
-          <p className="rounded-md bg-red-50 px-4 py-3 text-red-700">{error}</p>
-        )}
-
-        {actionError && (
-          <p className="mb-4 rounded-md bg-red-50 px-4 py-3 text-red-700">{actionError}</p>
-        )}
-
-        {!loading && !error && appointments.length === 0 && (
-          <div className="rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">
-            There are no Pending appointments.
+          <div className={`${card} divide-y divide-stone-100`} aria-busy="true" aria-label="Loading appointments">
+            <AppointmentRowSkeleton />
+            <AppointmentRowSkeleton />
+            <AppointmentRowSkeleton />
           </div>
         )}
 
+        {!loading && error && <ErrorState message={error} onRetry={handleRetry} />}
+
+        <FormAlert message={actionError} />
+
+        {!loading && !error && appointments.length === 0 && (
+          <EmptyState title="All caught up">
+            There are no Pending appointments. New student requests will appear here.
+          </EmptyState>
+        )}
+
         {!loading && !error && appointments.length > 0 && (
-          <ul className="divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
-            {appointments.map((appointment) => (
-              <li key={appointment.id}>
+          <ul className={`${card} divide-y divide-stone-100 overflow-hidden`}>
+            {appointments.map((appointment, index) => (
+              <li key={appointment.id} className={`${enter} ${staggerDelay(index)}`}>
                 <ErrorBoundary>
                   <AdminAppointmentRow
                     appointment={appointment}

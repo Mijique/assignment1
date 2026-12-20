@@ -2,20 +2,27 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Header from '../components/Header.jsx';
 import Footer from '../components/Footer.jsx';
+import BackLink from '../components/BackLink.jsx';
+import DetailRow from '../components/DetailRow.jsx';
+import ErrorState from '../components/ErrorState.jsx';
+import FormAlert from '../components/FormAlert.jsx';
+import Icon from '../components/Icon.jsx';
+import PurposeIcon from '../components/PurposeIcon.jsx';
+import Spinner from '../components/Spinner.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import { appointmentService } from '../services/appointmentService.js';
-import { formatDate, formatDateTime } from '../utils/format.js';
+import { formatDate, formatDateTime, formatTime } from '../utils/format.js';
+import {
+  buttonDanger,
+  buttonPrimary,
+  card,
+  motionReveal,
+  pageHeading,
+  pageNarrow,
+  pageShell,
+} from '../components/styles.js';
 
 const PROCESSED_MESSAGE = 'This appointment has been processed and can no longer be changed.';
-
-function DetailRow({ label, children }) {
-  return (
-    <div className="flex justify-between gap-4 py-2">
-      <dt className="text-gray-500">{label}</dt>
-      <dd className="text-right font-medium text-gray-900">{children}</dd>
-    </div>
-  );
-}
 
 // FR3: one appointment, with Edit and Delete while it is Pending. Read-only once processed.
 function AppointmentDetails() {
@@ -67,34 +74,31 @@ function AppointmentDetails() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
+    <div className={pageShell}>
       <Header />
-      <main className="mx-auto w-full max-w-lg flex-1 px-4 py-8">
-        <Link to="/" className="mb-4 inline-block text-sm text-teal-700 hover:underline">
-          ← Back to my appointments
-        </Link>
+      <main id="main" tabIndex={-1} className={pageNarrow}>
+        <BackLink to="/">Back to my appointments</BackLink>
 
-        {loading && (
-          <div className="flex justify-center py-12">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-teal-700" />
-          </div>
-        )}
+        {loading && <Spinner label="Loading the appointment" />}
 
-        {!loading && error && (
-          <p className="rounded-md bg-red-50 px-4 py-3 text-red-700">{error}</p>
-        )}
+        {!loading && error && <ErrorState title="We couldn't load this appointment" message={error} />}
 
         {!loading && !error && appointment && (
-          <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h1 className="text-2xl font-semibold text-gray-900">Appointment</h1>
+          <div className={`${card} p-5 sm:p-7 ${motionReveal}`}>
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
+              <h1 className={pageHeading}>Appointment</h1>
               <StatusBadge status={appointment.status} />
             </div>
 
-            <dl className="divide-y divide-gray-100">
-              <DetailRow label="Purpose">{appointment.purpose_category}</DetailRow>
+            <dl className="divide-y divide-stone-100 border-y border-stone-100">
+              <DetailRow label="Purpose">
+                <span className="inline-flex items-center gap-2">
+                  <PurposeIcon category={appointment.purpose_category} className="size-5 text-teal-700" />
+                  {appointment.purpose_category}
+                </span>
+              </DetailRow>
               <DetailRow label="Preferred date">{formatDate(appointment.preferred_date)}</DetailRow>
-              <DetailRow label="Preferred time">{appointment.preferred_time}</DetailRow>
+              <DetailRow label="Preferred time">{formatTime(appointment.preferred_time)}</DetailRow>
               <DetailRow label="Submitted">{formatDateTime(appointment.created_at)}</DetailRow>
               {appointment.processed_at && (
                 <DetailRow label="Processed">{formatDateTime(appointment.processed_at)}</DetailRow>
@@ -102,30 +106,24 @@ function AppointmentDetails() {
             </dl>
 
             {deleteError && (
-              <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{deleteError}</p>
+              <div className="mt-5 -mb-5">
+                <FormAlert message={deleteError} />
+              </div>
             )}
 
             {appointment.status === 'Pending' ? (
-              <div className="mt-6 flex gap-3">
-                <Link
-                  to={`/appointments/${appointment.id}/edit`}
-                  className="flex-1 rounded-md bg-teal-700 px-4 py-2 text-center font-medium text-white hover:bg-teal-600"
-                >
-                  Edit
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  disabled={deleting}
-                  className="flex-1 rounded-md border border-red-300 px-4 py-2 font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
+              <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <button type="button" onClick={handleDelete} disabled={deleting} className={buttonDanger}>
+                  <Icon name="trash" className="size-4" />
                   {deleting ? 'Deleting…' : 'Delete'}
                 </button>
+                <Link to={`/appointments/${appointment.id}/edit`} className={buttonPrimary}>
+                  <Icon name="edit" className="size-4" />
+                  Edit
+                </Link>
               </div>
             ) : (
-              <p className="mt-6 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600">
-                {PROCESSED_MESSAGE}
-              </p>
+              <p className="mt-6 rounded-lg bg-stone-100 px-3.5 py-3 text-sm text-stone-700">{PROCESSED_MESSAGE}</p>
             )}
           </div>
         )}

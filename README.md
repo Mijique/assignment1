@@ -287,7 +287,7 @@ counselling-appointment-system/
         ├── store/
         │   └── useAuthStore.js
         ├── utils/
-        │   └── format.js              # formatDate, formatDateTime for display
+        │   └── format.js              # date and time display formats
         ├── pages/
         │   ├── Login.jsx
         │   ├── StudentDashboard.jsx
@@ -567,7 +567,7 @@ All routes are defined in `App.jsx`. The **Version** column shows when each page
 | `/admin` | `AdminDashboard` | Admin | List Pending appointments (v1); approve or reject (v2); student ID, faculty and sort (v3) | FR5, FB-03, FB-04 | 1–3 |
 
 - Logout (FR1) is a button in `Header`. It calls `authService.logout()`, then `clearAuth()`, then navigates to `/login`.
-- `AppointmentForm` uses `<input type="date">` and `<input type="time">`, which give `YYYY-MM-DD` and `HH:MM`, the same formats the backend expects. The purpose dropdown uses the same category list as the backend.
+- `AppointmentForm` uses a month calendar (`MonthCalendar`) and a scroll wheel of time slots (`TimeWheel`), each opened from a `PickerField`. They give `YYYY-MM-DD` and `HH:MM`, the same formats the backend expects. The purpose dropdown (`PurposeSelect`) uses the same category list as the backend.
 - Every page renders `Header` and `Footer`. Internal links use `<Link>`, and navigation after a button click uses `useNavigate`. `<a href>` is used only for external sites.
 
 ### 10.5 Components
@@ -580,6 +580,10 @@ All routes are defined in `App.jsx`. The **Version** column shows when each page
 | `AppointmentRowSkeleton` | — | Same shape as a row, with `animate-pulse` |
 | `AdminAppointmentRow` | `appointment`, `onApprove`, `onReject`, `busy` | Admin list row with student name, student ID, faculty, submitted time and Approve/Reject buttons (disabled while `busy`) |
 | `StatusBadge` | `status` | Amber for Pending, green for Approved, red for Rejected |
+| `PickerField`, `MonthCalendar`, `TimeWheel`, `PurposeSelect` | see each file | Form field that opens a small popover, and the three pickers shown inside it |
+| `AppointmentWhen`, `PurposeIcon`, `DetailRow` | see each file | Date and time with icons; category icon; one label and value |
+| `EmptyState`, `ErrorState`, `Spinner`, `FormAlert`, `FieldError` | see each file | Shared empty, error and loading states |
+| `Icon`, `LogoMark`, `BackLink` | see each file | Inline SVG icons, app logo, back link |
 | `RequireRole` | `role`, `children` | Redirects to `/login` if not logged in, or to the user's own home if the role is wrong |
 | `ErrorBoundary` | `children`, `fallback?` | Class component; wraps the whole app and each card in a list |
 
@@ -589,7 +593,7 @@ All routes are defined in `App.jsx`. The **Version** column shows when each page
 
 - Every data page handles four states: **loading**, **error**, **empty** and **data**. Lists show skeleton rows; the details page shows a spinner.
 - Lists are one bordered stack of full-width rows (FB-01), in the order the API returns: newest submission first by default. The admin chooses a sort in the page; the API performs it (FB-04). Pages never sort in the browser.
-- Date inputs use `min` so past dates cannot be picked; when editing, an appointment's existing past date stays allowed.
+- The calendar blocks past dates, weekends and dates more than 30 days ahead (`BOOKING_WINDOW_DAYS`), and the time wheel offers fixed slots (`SLOTS`); when editing, an appointment's existing date and time stay allowed. The backend only checks for past dates.
 - Every data-fetching `useEffect` has a dependency array and an `ignore` cleanup flag.
 - Edit and delete buttons appear only on `Pending` appointments. Approved and Rejected appointments are read-only.
 - Delete, approve and reject ask for confirmation with `window.confirm` first.
